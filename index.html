@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chúc Mừng Năm Mới · 2027</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1f0a16 0%, #0d050c 60%, #050205 100%);
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas#fx {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: auto;
+    }
+
+    /* Dây đèn nhấp nháy phía trên */
+    .lights {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 4px 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .bulb {
+      width: 12px;
+      height: 16px;
+      border-radius: 50% 50% 45% 45%;
+      background: #ffd166;
+      box-shadow: 0 0 12px 3px #ffd166;
+      animation: twinkle 1.6s infinite alternate ease-in-out;
+    }
+
+    .bulb:nth-child(2n) {
+      background: #ff4d6d;
+      box-shadow: 0 0 12px 3px #ff4d6d;
+      animation-delay: 0.4s;
+    }
+
+    .bulb:nth-child(3n) {
+      background: #ff9f1c;
+      box-shadow: 0 0 12px 3px #ff9f1c;
+      animation-delay: 0.8s;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.35; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* Màn hình khóa */
+    #lock-screen {
+      position: relative;
+      z-index: 10;
+      background: rgba(25, 10, 20, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 215, 100, 0.28);
+      border-radius: 24px;
+      padding: 28px 24px;
+      width: 310px;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    #lock-screen.hidden {
+      opacity: 0;
+      transform: scale(0.9);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .lock-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #ffd166;
+      margin-bottom: 6px;
+    }
+
+    .lock-sub {
+      font-size: 0.85rem;
+      color: #e6cce0;
+      margin-bottom: 18px;
+    }
+
+    .dots {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 209, 102, 0.65);
+      transition: all 0.2s ease;
+    }
+
+    .dot.filled {
+      background: #ffd166;
+      box-shadow: 0 0 10px #ffd166;
+      transform: scale(1.1);
+    }
+
+    .dots.shake {
+      animation: shake 0.35s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-6px); }
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .key {
+      height: 54px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .key:active {
+      transform: scale(0.92);
+      background: rgba(255, 209, 102, 0.35);
+    }
+
+    .key.empty {
+      visibility: hidden;
+    }
+
+    /* Nội dung chính sau khi mở khóa */
+    #main-screen {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+      width: 100%;
+      max-width: 420px;
+      opacity: 0;
+      transform: translateY(20px) scale(0.96);
+      pointer-events: none;
+      transition: all 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #main-screen.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .music-btn {
+      position: fixed;
+      top: 44px;
+      right: 16px;
+      z-index: 20;
+      background: rgba(25, 10, 20, 0.7);
+      border: 1px solid rgba(255, 209, 102, 0.5);
+      color: #ffd166;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      display: none;
+    }
+
+    .lantern-row {
+      display: flex;
+      gap: 28px;
+      margin-bottom: 14px;
+    }
+
+    .lantern {
+      font-size: 2.8rem;
+      filter: drop-shadow(0 0 14px rgba(255, 80, 60, 0.8));
+      animation: swing 2.6s ease-in-out infinite alternate;
+      transform-origin: top center;
+    }
+
+    .lantern:nth-child(2) {
+      animation-delay: 0.7s;
+    }
+
+    @keyframes swing {
+      0% { transform: rotate(-10deg); }
+      100% { transform: rotate(10deg); }
+    }
+
+    .year-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff4d6d, #ff9f1c);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+      box-shadow: 0 0 18px rgba(255, 120, 50, 0.6);
+    }
+
+    .card {
+      background: rgba(30, 12, 24, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      border-radius: 26px;
+      padding: 28px 22px;
+      width: 100%;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6), 0 0 24px rgba(255, 209, 102, 0.12);
+    }
+
+    .greeting {
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.4;
+      background: linear-gradient(90deg, #fff3b0, #ffd166, #ff8fab);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 14px;
+    }
+
+    .sub-wish {
+      font-size: 0.96rem;
+      color: #f3dce9;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: rgba(255, 209, 102, 0.75);
+      margin-top: 14px;
+    }
+
+    .lock-again {
+      margin-top: 16px;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #eee;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Dây đèn nhấp nháy -->
+  <div class="lights" id="lights"></div>
+
+  <!-- Canvas pháo hoa & hoa rơi -->
+  <canvas id="fx"></canvas>
+
+  <!-- Nhạc nền -->
+  <audio id="bgm" src="nhac.mp3" loop preload="auto"></audio>
+  <button class="music-btn" id="musicBtn">🔊 Đang phát</button>
+
+  <!-- Màn hình khóa -->
+  <div id="lock-screen">
+    <div class="lock-title">Happy New Year 🧧</div>
+    <div class="lock-sub">Nhập pass nha</div>
+    <div class="dots" id="dots">
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+    <div class="keypad">
+      <button class="key" data-num="1">1</button>
+      <button class="key" data-num="2">2</button>
+      <button class="key" data-num="3">3</button>
+      <button class="key" data-num="4">4</button>
+      <button class="key" data-num="5">5</button>
+      <button class="key" data-num="6">6</button>
+      <button class="key" data-num="7">7</button>
+      <button class="key" data-num="8">8</button>
+      <button class="key" data-num="9">9</button>
+      <button class="key empty"></button>
+      <button class="key" data-num="0">0</button>
+      <button class="key" id="delBtn">✕</button>
+    </div>
+  </div>
+
+  <!-- Màn hình chính -->
+  <div id="main-screen">
+    <div class="lantern-row">
+      <div class="lantern">🏮</div>
+      <div class="lantern">🧧</div>
+      <div class="lantern">🏮</div>
+    </div>
+    <div class="year-badge">CHÚC MỪNG NĂM MỚI ✨</div>
+    <div class="card">
+      <div class="greeting">chào bn nhaa -))<br>bn năm mới vuive</div>
+      <div class="sub-wish">
+        Chúc năm mới thật nhiều sức khỏe, học đâu nhớ đó, mọi chuyện suôn sẻ, tiền vào như nước và lúc nào cũng giữ năng lượng vui vẻ nhé! 🎆
+      </div>
+      <div class="hint">Chạm vào màn hình để bắn thêm pháo hoa 🎇</div>
+      <button class="lock-again" id="lockAgainBtn">🔒 Khoá lại</button>
+    </div>
+  </div>
+
+  <script>
+    // Tạo dây đèn nhấp nháy
+    const lightsContainer = document.getElementById("lights");
+    for (let i = 0; i < 16; i++) {
+      const b = document.createElement("div");
+      b.className = "bulb";
+      lightsContainer.appendChild(b);
+    }
+
+    // Xử lý mật khẩu
+    const PASS = "0410";
+    let input = "";
+    const dots = document.querySelectorAll(".dot");
+    const dotsWrap = document.getElementById("dots");
+    const lockScreen = document.getElementById("lock-screen");
+    const mainScreen = document.getElementById("main-screen");
+    const bgm = document.getElementById("bgm");
+    const musicBtn = document.getElementById("musicBtn");
+    let unlocked = false;
+
+    function updateDots() {
+      dots.forEach((d, idx) => {
+        d.classList.toggle("filled", idx < input.length);
+      });
+    }
+
+    function unlock() {
+      unlocked = true;
+      lockScreen.classList.add("hidden");
+      mainScreen.classList.add("visible");
+      musicBtn.style.display = "block";
+      bgm.volume = 0.7;
+      bgm.play().catch(() => {
+        musicBtn.textContent = "🔇 Bật nhạc";
+      });
+      // Bắn chùm pháo hoa chào mừng
+      for (let i = 0; i < 4; i++) {
+        setTimeout(() => {
+          launchFirework(
+            Math.random() * canvas.width * 0.7 + canvas.width * 0.15,
+            Math.random() * canvas.height * 0.35 + 60
+          );
+        }, i * 320);
+      }
+    }
+
+    document.querySelectorAll(".key[data-num]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (input.length >= 4) return;
+        input += btn.dataset.num;
+        updateDots();
+        if (input.length === 4) {
+          if (input === PASS) {
+            setTimeout(unlock, 180);
+          } else {
+            dotsWrap.classList.add("shake");
+            setTimeout(() => {
+              dotsWrap.classList.remove("shake");
+              input = "";
+              updateDots();
+            }, 380);
+          }
+        }
+      });
+    });
+
+    document.getElementById("delBtn").addEventListener("click", () => {
+      input = input.slice(0, -1);
+      updateDots();
+    });
+
+    document.getElementById("lockAgainBtn").addEventListener("click", () => {
+      unlocked = false;
+      input = "";
+      updateDots();
+      mainScreen.classList.remove("visible");
+      lockScreen.classList.remove("hidden");
+      musicBtn.style.display = "none";
+      bgm.pause();
+    });
+
+    musicBtn.addEventListener("click", () => {
+      if (bgm.paused) {
+        bgm.play();
+        musicBtn.textContent = "🔊 Đang phát";
+      } else {
+        bgm.pause();
+        musicBtn.textContent = "🔇 Bật nhạc";
+      }
+    });
+
+    // Hiệu ứng Pháo hoa & Hoa rơi (Canvas)
+    const canvas = document.getElementById("fx");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const particles = [];
+    const petals = [];
+    const colors = ["#ffd166", "#ff4d6d", "#ff9f1c", "#ffea00", "#ff8fab", "#ffffff"];
+
+    // Hoa mai / cánh hoa rơi nhẹ
+    for (let i = 0; i < 32; i++) {
+      petals.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 4 + 2,
+        speedY: Math.random() * 1.1 + 0.4,
+        speedX: Math.random() * 0.6 - 0.3,
+        color: Math.random() > 0.45 ? "#ffd166" : "#ff8fab",
+        alpha: Math.random() * 0.7 + 0.25,
+      });
+    }
+
+    function launchFirework(x, y) {
+      const count = 42;
+      const baseColor = colors[Math.floor(Math.random() * colors.length)];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.15;
+        const speed = Math.random() * 4.2 + 1.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: Math.random() * 0.015 + 0.012,
+          color: Math.random() > 0.3 ? baseColor : "#ffffff",
+          size: Math.random() * 2.5 + 1.5,
+        });
+      }
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      launchFirework(e.clientX, e.clientY);
+    });
+
+    setInterval(() => {
+      if (unlocked) {
+        launchFirework(
+          Math.random() * canvas.width * 0.8 + canvas.width * 0.1,
+          Math.random() * canvas.height * 0.45 + 40
+        );
+      }
+    }, 1700);
+
+    function animate() {
+      ctx.fillStyle = "rgba(13, 5, 12, 0.22)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Vẽ hoa rơi
+      for (const p of petals) {
+        p.y += p.speedY;
+        p.x += p.speedX + Math.sin(p.y * 0.02) * 0.4;
+        if (p.y > canvas.height + 10) {
+          p.y = -10;
+          p.x = Math.random() * canvas.width;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Vẽ pháo hoa
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.04; // trọng lực nhẹ
+        pt.vx *= 0.985;
+        pt.vy *= 0.985;
+        pt.alpha -= pt.decay;
+
+        if (pt.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = pt.alpha;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>
